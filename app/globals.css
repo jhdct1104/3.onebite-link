@@ -12,6 +12,8 @@
   --accent-hover: #196a8f;
   --hover-bg: #f1f1ef;
   --active-bg: #e9e9e6;
+  --error: #d64545;
+  --error-hover: #bd3737;
   color-scheme: light;
 }
 
@@ -26,11 +28,14 @@ body {
 .card-hover,
 .item-hover,
 .button-hover,
-.field-focus {
+.field-focus,
+.danger-hover,
+.folder-action {
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .card-hover:hover {
@@ -51,4 +56,37 @@ body {
 
 .field-focus:focus {
   border-color: var(--accent);
+}
+
+.danger-hover:hover {
+  background: var(--error-hover);
+}
+
+/* 폴더 수정/삭제 버튼은 해당 폴더에 마우스를 올리거나 키보드로 이동했을 때만 표시 */
+.folder-action {
+  opacity: 0;
+}
+
+.folder-item:hover .folder-action,
+.folder-item:focus-within .folder-action {
+  opacity: 1;
+}
+
+.edit-button:hover {
+  color: var(--accent);
+}
+
+.delete-button:hover {
+  color: var(--error);
+}
+
+.folder-item:hover > a:not([aria-current="page"]) {
+  background: var(--hover-bg);
+}
+
+/* 마우스가 없는 터치 기기에서는 항상 표시 */
+@media (hover: none) {
+  .folder-action {
+    opacity: 1;
+  }
 }
