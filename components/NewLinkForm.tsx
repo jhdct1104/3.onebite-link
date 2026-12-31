@@ -1,11 +1,13 @@
 "use client";
 
-import type { Folder } from "@/lib/data";
+import { useFolders } from "@/lib/folderStore";
 import FolderSelect from "./FolderSelect";
 import LinkInput from "./LinkInput";
 import SaveButton from "./SaveButton";
 
-export default function NewLinkForm({ folders }: { folders: Folder[] }) {
+export default function NewLinkForm() {
+  const folders = useFolders();
+
   return (
     // 저장 기능은 아직 없으므로 페이지 새로고침만 막음
     <form
