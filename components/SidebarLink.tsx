@@ -11,8 +11,8 @@ export default function SidebarLink({ href, label, active }: Props) {
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`block w-full truncate rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-        active ? "bg-foreground/10 font-semibold" : "hover:bg-foreground/5"
+      className={`item-hover block w-full truncate rounded-md px-3 py-1.5 text-left text-sm ${
+        active ? "font-semibold" : "text-[var(--text-sub)]"
       }`}
     >
       {label}

@@ -8,7 +8,7 @@ type Props = {
 
 export default function FolderList({ folders, pathname }: Props) {
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className="flex flex-col gap-0.5">
       {folders.map((folder) => {
         const href = `/folder/${folder.id}`;
         return (

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import NewLinkForm from "@/components/NewLinkForm";
+import PageTitle from "@/components/PageTitle";
 import { folders } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -9,8 +10,10 @@ export const metadata: Metadata = {
 export default function NewLinkPage() {
   return (
     <div className="mx-auto w-full max-w-lg">
-      <h1 className="mb-6 text-xl font-bold">새 링크</h1>
-      <NewLinkForm folders={folders} />
+      <PageTitle title="새 링크" />
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-6">
+        <NewLinkForm folders={folders} />
+      </div>
     </div>
   );
 }

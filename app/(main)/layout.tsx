@@ -13,7 +13,9 @@ export default function MainLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<Sidebar folders={folders} pathname={null} />}>
           <ActiveSidebar folders={folders} />
         </Suspense>
-        <main className="min-w-0 flex-1 p-4 sm:p-6">{children}</main>
+        <main className="min-w-0 flex-1 px-6 py-10">
+          <div className="mx-auto w-full max-w-[720px]">{children}</div>
+        </main>
       </div>
     </>
   );

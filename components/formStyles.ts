@@ -1,2 +1,2 @@
 export const fieldClass =
-  "w-full rounded-lg border border-foreground/20 bg-background px-3 py-2 text-sm outline-none focus:border-foreground/60";
+  "field-focus w-full rounded-md border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-base font-normal text-[var(--text)] outline-none placeholder:text-[var(--placeholder)]";
