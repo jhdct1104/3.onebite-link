@@ -1,17 +1,18 @@
 "use client";
 
 import { notFound, redirect } from "next/navigation";
-import { links } from "@/lib/data";
 import {
   useFolders,
   useFoldersReady,
   useIsRemovedFolder,
 } from "@/lib/folderStore";
+import { useLinks } from "@/lib/linkStore";
 import LinkGrid from "./LinkGrid";
 import PageTitle from "./PageTitle";
 
 export default function FolderLinks({ folderId }: { folderId: string }) {
   const folders = useFolders();
+  const links = useLinks();
   const ready = useFoldersReady();
   const removed = useIsRemovedFolder(folderId);
   const folder = folders.find((folder) => folder.id === folderId);

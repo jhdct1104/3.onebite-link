@@ -1,7 +1,12 @@
 import type { Folder } from "@/lib/data";
 import { fieldClass } from "./formStyles";
 
-export default function FolderSelect({ folders }: { folders: Folder[] }) {
+type Props = {
+  folders: Folder[];
+  defaultValue?: string;
+};
+
+export default function FolderSelect({ folders, defaultValue = "" }: Props) {
   return (
     <label className="flex flex-col gap-2 text-sm font-medium">
       폴더
@@ -9,7 +14,7 @@ export default function FolderSelect({ folders }: { folders: Folder[] }) {
         <select
           name="folderId"
           required
-          defaultValue=""
+          defaultValue={defaultValue}
           className={`${fieldClass} appearance-none pr-10`}
         >
           <option value="" disabled>

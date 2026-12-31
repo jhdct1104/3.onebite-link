@@ -30,7 +30,8 @@ body {
 .button-hover,
 .field-focus,
 .danger-hover,
-.folder-action {
+.folder-action,
+.link-action {
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -38,7 +39,8 @@ body {
     opacity 0.15s ease;
 }
 
-.card-hover:hover {
+.card-hover:hover,
+.link-item:hover > .card-hover {
   background: var(--bg);
 }
 
@@ -62,13 +64,16 @@ body {
   background: var(--error-hover);
 }
 
-/* 폴더 수정/삭제 버튼은 해당 폴더에 마우스를 올리거나 키보드로 이동했을 때만 표시 */
-.folder-action {
+/* 폴더 수정/삭제, 링크 수정/삭제 버튼은 해당 항목에 마우스를 올리거나 키보드로 이동했을 때만 표시 */
+.folder-action,
+.link-action {
   opacity: 0;
 }
 
 .folder-item:hover .folder-action,
-.folder-item:focus-within .folder-action {
+.folder-item:focus-within .folder-action,
+.link-item:hover .link-action,
+.link-item:focus-within .link-action {
   opacity: 1;
 }
 
@@ -86,7 +91,8 @@ body {
 
 /* 마우스가 없는 터치 기기에서는 항상 표시 */
 @media (hover: none) {
-  .folder-action {
+  .folder-action,
+  .link-action {
     opacity: 1;
   }
 }

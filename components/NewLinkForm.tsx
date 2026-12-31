@@ -1,22 +1,78 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useFolders } from "@/lib/folderStore";
+import { addLink } from "@/lib/linkStore";
 import FolderSelect from "./FolderSelect";
 import LinkInput from "./LinkInput";
 import SaveButton from "./SaveButton";
 
+// 정보를 가져오지 못해도 링크는 저장할 수 있도록 기본값을 반환
+async function fetchLinkInfo(url: URL) {
+  const fallback = {
+    title: url.hostname,
+    description: "",
+    thumbnail: "",
+    url: url.href,
+  };
+  try {
+    const response = await fetch(
+      `/api/open-graph?url=${encodeURIComponent(url.href)}`,
+    );
+    return response.ok ? ((await response.json()) as typeof fallback) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export default function NewLinkForm() {
   const folders = useFolders();
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const active = useRef(true);
+
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const url = URL.parse(String(data.get("url")));
+    const folderId = String(data.get("folderId"));
+
+    // javascript: 같은 주소가 카드 링크가 되지 않도록 제한
+    if (url?.protocol !== "http:" && url?.protocol !== "https:") {
+      setError("http 또는 https 주소를 입력해주세요.");
+      return;
+    }
+
+    setError("");
+    setPending(true);
+    addLink({ ...(await fetchLinkInfo(url)), folderId });
+    setPending(false);
+    // 이전 페이지의 상태는 유지되므로 다음 입력을 위해 비움
+    form.reset();
+    // 저장 중에 다른 페이지로 이동했다면 그대로 둠
+    if (active.current) router.push(`/folder/${folderId}`);
+  }
 
   return (
-    // 저장 기능은 아직 없으므로 페이지 새로고침만 막음
-    <form
-      onSubmit={(event) => event.preventDefault()}
-      className="flex flex-col gap-5"
-    >
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <LinkInput />
       <FolderSelect folders={folders} />
-      <SaveButton />
+      {error && (
+        <p role="alert" className="text-sm text-[var(--error)]">
+          {error}
+        </p>
+      )}
+      <SaveButton pending={pending} />
     </form>
   );
 }
