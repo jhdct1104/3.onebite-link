@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import AuthSwitchLink from "@/components/AuthSwitchLink";
 import LoginForm from "@/components/LoginForm";
 
@@ -11,6 +12,12 @@ export default function LoginPage() {
     <div className="flex flex-col gap-4">
       <h1 className="sr-only">로그인</h1>
       <LoginForm />
+      <Link
+        href="/forgot-password"
+        className="self-center text-sm leading-[1.4] text-[var(--accent)] hover:underline"
+      >
+        비밀번호 찾기
+      </Link>
       <AuthSwitchLink message="계정이 없으신가요?" href="/signup" label="회원가입" />
     </div>
   );

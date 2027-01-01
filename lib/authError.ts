@@ -12,6 +12,7 @@ const messages: Record<string, string> = {
   email_address_not_authorized: "인증 메일을 보낼 수 없는 이메일 주소입니다.",
   weak_password:
     "비밀번호가 너무 약합니다. 더 길고 복잡한 비밀번호를 사용해주세요.",
+  same_password: "기존 비밀번호와 다른 비밀번호를 입력해주세요.",
   signup_disabled: "현재 회원가입을 받지 않습니다.",
   email_provider_disabled: "현재 이메일 로그인과 회원가입을 사용할 수 없습니다.",
   over_email_send_rate_limit:
