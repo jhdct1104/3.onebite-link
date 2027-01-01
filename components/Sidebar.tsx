@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Folder } from "@/lib/data";
 import FolderList from "./FolderList";
 import LogoutButton from "./LogoutButton";
@@ -21,6 +22,12 @@ export default function Sidebar({ folders, pathname }: Props) {
         <FolderList folders={folders} pathname={pathname} />
       </nav>
       <LogoutButton />
+      <Link
+        href="/privacy"
+        className="px-3 text-xs text-[var(--text-sub)] hover:underline"
+      >
+        개인정보 처리방침
+      </Link>
     </aside>
   );
 }
