@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { createClient } from "@/utils/supabase/server";
@@ -18,6 +19,11 @@ async function TodoList() {
     </ul>
   );
 }
+
+export const metadata: Metadata = {
+  title: "할 일",
+  description: "할 일 목록",
+};
 
 export default function Page() {
   return (

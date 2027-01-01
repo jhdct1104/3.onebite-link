@@ -7,7 +7,8 @@ import LoginForm from "@/components/LoginForm";
 import OAuthErrorToast from "@/components/OAuthErrorToast";
 
 export const metadata: Metadata = {
-  title: "로그인 | 한입 링크",
+  title: "로그인",
+  description: "로그인하고 저장한 링크를 폴더별로 확인하세요.",
 };
 
 export default function LoginPage() {
