@@ -5,10 +5,17 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 type Props = {
   title: string;
   onClose: () => void;
+  // true면 Esc로 닫지 않음
+  busy?: boolean;
   children: ReactNode;
 };
 
-export default function Modal({ title, onClose, children }: Props) {
+export default function Modal({
+  title,
+  onClose,
+  busy = false,
+  children,
+}: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -22,7 +29,10 @@ export default function Modal({ title, onClose, children }: Props) {
   return (
     <dialog
       ref={dialogRef}
-      onCancel={onClose}
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+        else onClose();
+      }}
       aria-labelledby={titleId}
       className="m-auto w-[calc(100%-48px)] max-w-sm rounded-lg border border-[var(--border)] bg-[var(--card)] p-6 text-base font-normal text-[var(--text)] backdrop:bg-black/40"
     >

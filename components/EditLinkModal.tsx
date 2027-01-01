@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import type { LinkItem } from "@/lib/data";
 import { useFolders } from "@/lib/folderStore";
 import { updateLink } from "@/lib/linkStore";
@@ -17,23 +17,36 @@ type Props = {
 export default function EditLinkModal({ link, onClose }: Props) {
   const folders = useFolders();
   const [title, setTitle] = useState(link.title);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const saving = useRef(false);
   // 삭제된 폴더의 링크는 새 폴더를 선택하도록 비워둠
   const folderExists = folders.some((folder) => folder.id === link.folderId);
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || saving.current) return;
     const data = new FormData(event.currentTarget);
-    updateLink(link.id, {
-      folderId: String(data.get("folderId")),
-      title: title.trim(),
-      description: String(data.get("description")).trim(),
-    });
-    onClose();
+    saving.current = true;
+    setPending(true);
+    setError("");
+    try {
+      await updateLink(link.id, {
+        folderId: String(data.get("folderId")),
+        title: title.trim(),
+        description: String(data.get("description")).trim(),
+      });
+      onClose();
+    } catch (cause) {
+      console.error(cause);
+      setError("저장하지 못했습니다. 다시 시도해주세요.");
+      saving.current = false;
+      setPending(false);
+    }
   }
 
   return (
-    <Modal title="링크 수정" onClose={onClose}>
+    <Modal title="링크 수정" onClose={onClose} busy={pending}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <FolderSelect
           folders={folders}
@@ -58,20 +71,26 @@ export default function EditLinkModal({ link, onClose }: Props) {
             className={`${fieldClass} resize-none`}
           />
         </label>
+        {error && (
+          <p role="alert" className="text-sm text-[var(--error)]">
+            {error}
+          </p>
+        )}
         <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
+            disabled={pending}
             className={secondaryButtonClass}
           >
             취소
           </button>
           <button
             type="submit"
-            disabled={!title.trim()}
+            disabled={!title.trim() || pending}
             className={primaryButtonClass}
           >
-            저장
+            {pending ? "저장 중..." : "저장"}
           </button>
         </div>
       </form>

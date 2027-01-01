@@ -32,6 +32,8 @@ export default function NewLinkForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const active = useRef(true);
+  // 화면이 다시 그려지기 전에 들어온 중복 제출까지 막음
+  const saving = useRef(false);
 
   useEffect(() => {
     active.current = true;
@@ -42,6 +44,7 @@ export default function NewLinkForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving.current) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const url = URL.parse(String(data.get("url")));
@@ -54,9 +57,19 @@ export default function NewLinkForm() {
     }
 
     setError("");
+    saving.current = true;
     setPending(true);
-    addLink({ ...(await fetchLinkInfo(url)), folderId });
-    setPending(false);
+    try {
+      await addLink({ ...(await fetchLinkInfo(url)), folderId });
+    } catch (cause) {
+      // 입력한 값은 남겨두어 다시 시도할 수 있게 함
+      console.error(cause);
+      setError("저장하지 못했습니다. 다시 시도해주세요.");
+      return;
+    } finally {
+      saving.current = false;
+      setPending(false);
+    }
     // 이전 페이지의 상태는 유지되므로 다음 입력을 위해 비움
     form.reset();
     // 저장 중에 다른 페이지로 이동했다면 그대로 둠

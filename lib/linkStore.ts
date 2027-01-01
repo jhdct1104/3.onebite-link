@@ -1,98 +1,125 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { links as defaultLinks, type LinkItem } from "./data";
+import { createClient } from "@/utils/supabase/client";
+import type { LinkItem } from "./data";
 
-// 폴더와 마찬가지로 추가/수정/삭제한 링크는 브라우저(localStorage)에 저장
-const ADDED_KEY = "onebite-link:links";
-const REMOVED_KEY = "onebite-link:removed-links";
-const EDITED_KEY = "onebite-link:edited-links";
+type LinkRow = {
+  id: number;
+  folder_id: number | null;
+  url: string;
+  title: string | null;
+  description: string | null;
+  thumbnail_url: string | null;
+};
 
 type LinkEdit = Pick<LinkItem, "folderId" | "title" | "description">;
-type EditedLink = LinkEdit & { id: string };
+
+const COLUMNS = "id, folder_id, url, title, description, thumbnail_url";
 
 const listeners = new Set<() => void>();
+// null이면 아직 테이블에서 불러오기 전
 let links: LinkItem[] | null = null;
+let loading: Promise<void> | null = null;
 
-function read<T>(key: string): T[] {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(value) ? value : [];
-  } catch {
-    return [];
+// 앱에서는 id를 문자열로 다룸. 폴더가 삭제된 링크의 folderId는 빈 문자열
+function toLink(row: LinkRow): LinkItem {
+  return {
+    id: String(row.id),
+    folderId: row.folder_id === null ? "" : String(row.folder_id),
+    url: row.url,
+    title: row.title || row.url,
+    description: row.description ?? "",
+    thumbnail: row.thumbnail_url ?? "",
+  };
+}
+
+function update(next: LinkItem[]) {
+  links = next;
+  listeners.forEach((listener) => listener());
+}
+
+// 새로 저장한 링크가 앞에 오도록 불러옴
+async function fetchLinks() {
+  const { data, error } = await createClient()
+    .from("links")
+    .select(COLUMNS)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
+
+  if (error) {
+    console.error("링크를 불러오지 못했습니다.", error);
+    loading = null;
+    return;
   }
-}
 
-function write(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // 저장소를 쓸 수 없으면 새로고침 전까지만 유지
-  }
-}
-
-// 새로 저장한 링크가 앞에 오도록 정렬
-function load() {
-  const removedIds = read<string>(REMOVED_KEY);
-  const edits = read<EditedLink>(EDITED_KEY);
-  return [...read<LinkItem>(ADDED_KEY), ...defaultLinks]
-    .filter((link) => !removedIds.includes(link.id))
-    .map((link) => ({ ...link, ...edits.find(({ id }) => id === link.id) }));
-}
-
-function getSnapshot() {
-  links ??= load();
-  return links;
+  update(data.map(toLink));
 }
 
 function subscribe(listener: () => void) {
-  // 다른 탭에서 바꾼 링크도 반영
-  const onStorage = (event: StorageEvent) => {
-    if (![ADDED_KEY, REMOVED_KEY, EDITED_KEY].includes(event.key ?? ""))
-      return;
-    links = load();
-    listener();
-  };
   listeners.add(listener);
-  window.addEventListener("storage", onStorage);
+  loading ??= fetchLinks();
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
   };
 }
 
-export function addLink(link: Omit<LinkItem, "id">) {
-  const item = { ...link, id: `link-${Date.now().toString(36)}` };
-  links = [item, ...getSnapshot()];
-  write(ADDED_KEY, [item, ...read<LinkItem>(ADDED_KEY)]);
-  listeners.forEach((listener) => listener());
-}
+export async function addLink(link: Omit<LinkItem, "id">) {
+  const { data, error } = await createClient()
+    .from("links")
+    .insert({
+      folder_id: Number(link.folderId),
+      url: link.url,
+      title: link.title,
+      description: link.description,
+      thumbnail_url: link.thumbnail || null,
+    })
+    .select(COLUMNS)
+    .single();
+  if (error) throw error;
 
-// 기본 링크와 추가한 링크 모두 수정 내용을 따로 기록해 덮어씀
-export function updateLink(id: string, edit: LinkEdit) {
-  links = getSnapshot().map((link) =>
-    link.id === id ? { ...link, ...edit } : link,
-  );
-  const others = read<EditedLink>(EDITED_KEY).filter((item) => item.id !== id);
-  write(EDITED_KEY, [...others, { id, ...edit }]);
-  listeners.forEach((listener) => listener());
-}
-
-export function removeLink(id: string) {
-  links = getSnapshot().filter((link) => link.id !== id);
-  const added = read<LinkItem>(ADDED_KEY);
-  if (added.some((link) => link.id === id)) {
-    write(
-      ADDED_KEY,
-      added.filter((link) => link.id !== id),
-    );
-  } else {
-    // 기본 링크는 코드에 있으므로 삭제한 id를 따로 기록
-    write(REMOVED_KEY, [...read<string>(REMOVED_KEY), id]);
+  // 목록을 불러오는 중이었다면 끝난 뒤에 반영
+  await loading;
+  const added = toLink(data);
+  // 아직 불러온 적이 없으면 처음 불러올 때 함께 가져옴
+  if (links && !links.some(({ id }) => id === added.id)) {
+    update([added, ...links]);
   }
-  listeners.forEach((listener) => listener());
 }
 
+export async function updateLink(id: string, edit: LinkEdit) {
+  // 수정된 행이 없으면 single()이 오류를 돌려줌
+  const { data, error } = await createClient()
+    .from("links")
+    .update({
+      folder_id: Number(edit.folderId),
+      title: edit.title,
+      description: edit.description,
+    })
+    .eq("id", Number(id))
+    .select(COLUMNS)
+    .single();
+  if (error) throw error;
+
+  const updated = toLink(data);
+  update((links ?? []).map((link) => (link.id === id ? updated : link)));
+}
+
+export async function removeLink(id: string) {
+  const { error } = await createClient()
+    .from("links")
+    .delete()
+    .eq("id", Number(id));
+  if (error) throw error;
+
+  update((links ?? []).filter((link) => link.id !== id));
+}
+
+// 테이블에서 링크를 불러오기 전에는 null
 export function useLinks() {
-  return useSyncExternalStore(subscribe, getSnapshot, () => defaultLinks);
+  return useSyncExternalStore(
+    subscribe,
+    () => links,
+    () => null,
+  );
 }

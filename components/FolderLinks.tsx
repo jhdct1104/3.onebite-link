@@ -21,10 +21,12 @@ export default function FolderLinks({ folderId }: { folderId: string }) {
   if (removed) redirect("/");
 
   if (!folder) {
-    // 직접 추가한 폴더는 브라우저에서만 알 수 있음
+    // 폴더 목록을 불러오기 전에는 판단을 미룸
     if (!ready) return null;
     notFound();
   }
+
+  if (!links) return null;
 
   const folderLinks = links.filter((link) => link.folderId === folderId);
 
