@@ -1,0 +1,20 @@
+import { cookies } from "next/headers";
+import { NextResponse, type NextRequest } from "next/server";
+import { createClient } from "@/utils/supabase/server";
+
+// 소셜 로그인을 마치고 돌아오는 주소. code를 세션 쿠키로 교환한다.
+export async function GET(request: NextRequest) {
+  const code = request.nextUrl.searchParams.get("code");
+
+  if (code) {
+    const supabase = createClient(await cookies());
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+
+    if (!error) {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+  }
+
+  // 사용자가 취소했거나 교환에 실패한 경우
+  return NextResponse.redirect(new URL("/login?error=oauth", request.url));
+}
