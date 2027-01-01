@@ -8,6 +8,10 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const isProtectedPath = (pathname: string) =>
   pathname === "/" || pathname === "/new" || pathname.startsWith("/folder/");
 
+// 로그인한 사용자에게는 보여줄 필요가 없는 페이지
+const isGuestOnlyPath = (pathname: string) =>
+  pathname === "/login" || pathname === "/signup";
+
 export const updateSession = async (request: NextRequest) => {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -33,9 +37,10 @@ export const updateSession = async (request: NextRequest) => {
   // 이 호출이 만료된 세션을 갱신한다.
   const { data } = await supabase.auth.getClaims();
 
-  if (!data?.claims && isProtectedPath(request.nextUrl.pathname)) {
-    const redirectResponse = NextResponse.redirect(new URL("/login", request.url));
-    // 갱신에 실패해 지워진 세션 쿠키와 캐시 방지 헤더를 그대로 전달한다.
+  const { pathname } = request.nextUrl;
+  const redirect = (path: string) => {
+    const redirectResponse = NextResponse.redirect(new URL(path, request.url));
+    // 갱신되거나 지워진 세션 쿠키와 캐시 방지 헤더를 그대로 전달한다.
     supabaseResponse.cookies
       .getAll()
       .forEach((cookie) => redirectResponse.cookies.set(cookie));
@@ -44,7 +49,11 @@ export const updateSession = async (request: NextRequest) => {
       if (value) redirectResponse.headers.set(name, value);
     });
     return redirectResponse;
-  }
+  };
+
+  if (!data?.claims && isProtectedPath(pathname)) return redirect("/login");
+  // 로그인이 유지된 상태에서 로그인 화면이 다시 보이지 않도록 한다.
+  if (data?.claims && isGuestOnlyPath(pathname)) return redirect("/");
 
   return supabaseResponse;
 };
