@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
 import { getAuthErrorMessage } from "@/lib/authError";
 import { createClient } from "@/utils/supabase/client";
@@ -9,13 +8,14 @@ import { primaryButtonClass } from "./buttonStyles";
 import Toast from "./Toast";
 
 export default function SignupForm() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const closeToast = useCallback(() => setError(""), []);
+  const [notice, setNotice] = useState("");
+  const closeNotice = useCallback(() => setNotice(""), []);
 
   const filled = email !== "" && password !== "" && passwordConfirm !== "";
 
@@ -29,6 +29,7 @@ export default function SignupForm() {
     }
 
     setError("");
+    setNotice("");
     setPending(true);
 
     const { data, error: signUpError } = await createClient().auth.signUp({
@@ -55,17 +56,27 @@ export default function SignupForm() {
       return;
     }
 
-    // 이전 페이지의 상태는 유지되므로 비밀번호가 남지 않도록 비움
-    setEmail("");
-    setPassword("");
-    setPasswordConfirm("");
-    setPending(false);
-    router.push("/");
+    // 이메일 인증을 켠 프로젝트는 인증 전까지 세션이 없어 인덱스에 접근할 수 없다.
+    if (!data.session) {
+      setEmail("");
+      setPassword("");
+      setPasswordConfirm("");
+      setPending(false);
+      setNotice("인증 메일을 보냈습니다. 메일 인증 후 로그인해주세요.");
+      return;
+    }
+
+    // 로그인 전에 받아둔 리다이렉트 결과가 재사용되지 않도록 새로 불러옴
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/");
   }
 
   return (
     <>
       {error && <Toast message={error} onClose={closeToast} />}
+      {notice && (
+        <Toast message={notice} onClose={closeNotice} variant="info" />
+      )}
       {/* noValidate: 브라우저 기본 말풍선 대신 한국어 토스트로 오류를 알림 */}
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <AuthField

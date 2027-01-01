@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
 import { getAuthErrorMessage } from "@/lib/authError";
 import { createClient } from "@/utils/supabase/client";
@@ -9,7 +8,6 @@ import { primaryButtonClass } from "./buttonStyles";
 import Toast from "./Toast";
 
 export default function LoginForm() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
@@ -39,11 +37,9 @@ export default function LoginForm() {
       return;
     }
 
-    // 이전 페이지의 상태는 유지되므로 비밀번호가 남지 않도록 비움
-    setEmail("");
-    setPassword("");
-    setPending(false);
-    router.push("/");
+    // 로그인 전에 받아둔 리다이렉트 결과가 재사용되지 않도록 새로 불러옴
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/");
   }
 
   return (
